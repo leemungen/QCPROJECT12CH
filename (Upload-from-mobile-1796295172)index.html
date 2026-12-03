@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12CH L3 이송장비 교육</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 현장 교육용 관제 패널 — 차분하고 정확하게, 부적합만 붉게.
+   IDEA: 설비 제어반(HMI) — 왼쪽 계통도, 가운데 장비, 오른쪽 점검 카드.
+   PICTURE: 클릭 가능한 실제 3D 장비가 화면의 절반 이상.
+   COLOUR and TYPE: 스틸 #d5dbe0 패널, 검정, 흰색, 경보 적색 #e8251a / 야간 #16191c. Inter Tight + Inter + Noto Sans KR.
+   LAYOUT: 3단(계통 트리 · 3D 뷰어 · 상세 패널), 900px 이하에서 뷰어 → 패널 → 트리 순으로 쌓기. */
+:root{color-scheme:light dark;
+--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#ffffff,#1f2327);--ink:light-dark(#0d0f11,#eef1f3);
+--mute:light-dark(#56606a,#9aa4ad);--line:light-dark(#b9c1c8,#2f353b);--red:#e8251a;--blue:light-dark(#1f5fbf,#6aa5ff);
+--view:light-dark(#eef1f3,#0e1012);--chip:light-dark(#eef1f3,#2a2f34)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,"Noto Sans KR",system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:"Inter Tight","Noto Sans KR",sans-serif;margin:0;line-height:1.15}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.top{min-height:52px;display:flex;align-items:center;gap:16px;padding:10px 16px;background:#0d0f11;color:#fff;flex-wrap:wrap}
+.top h1{font-size:20px}
+.top .sub{color:#9aa4ad;font-size:13px}
+.top .sp{flex:1}
+.kpis{display:flex;gap:18px;font-size:13px;color:#c9d0d6}
+.kpis b{font:700 18px "Inter Tight";color:#fff;margin-right:4px}
+.kpis .alarm b{color:#ff5a4f}
+.app{display:grid;grid-template-columns:270px minmax(0,1fr) 400px;grid-template-rows:minmax(0,1fr);flex:1;min-height:0}
+.side,.pane,.stage{min-height:0}.side,.pane{overflow:hidden}
+.side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column}
+.search{padding:12px;border-bottom:1px solid var(--line)}
+.search input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--view);font-size:16px}
+.tree{overflow:auto;flex:1;padding:6px 0 20px}
+.tree details>summary{list-style:none;padding:8px 14px;font-weight:600;cursor:pointer;display:flex;flex-wrap:wrap;gap:2px 6px;align-items:baseline}
+.tree summary small{font-size:11px}
+.tree details>summary::before{content:"▸";color:var(--mute);font-size:11px;transition:transform .15s}
+.tree details[open]>summary::before{transform:rotate(90deg)}
+.tree details details>summary{padding-left:26px;font-weight:500;font-size:14px}
+.u{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;background:none;padding:7px 14px 7px 44px;font-size:14px;min-height:36px;align-items:center}
+.u:hover{background:var(--chip)}
+.u.sub{padding-left:60px;font-size:13px}
+.tree details.kind>summary{padding-left:26px;font-weight:700;font-size:14px}
+.tree details.kind details>summary{padding-left:40px}
+.tree details.kind .u{padding-left:56px}
+.tree details.kind .u.sub{padding-left:72px}
+.etab{width:100%;border-collapse:collapse;font-size:13px}.etab th,.etab td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:top}.etab th{color:var(--mute);font-weight:500}.etab td.q,.etab th.q{text-align:right;white-space:nowrap}.etab .gh td{background:var(--chip);font-weight:700}.ek{font-size:11px;color:var(--mute)}
+.u.on{background:var(--ink);color:var(--panel)}
+.u small{color:var(--mute);font-size:12px;white-space:nowrap}
+.u.on small{color:inherit;opacity:.7}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-left:6px;vertical-align:middle}
+.res{padding:6px 0}
+.res button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 14px;font-size:14px;min-height:40px}
+.res button:hover{background:var(--chip)}
+.res small{display:block;color:var(--mute);font-size:12px}
+.stage{position:relative;background:radial-gradient(120% 90% at 50% 35%,light-dark(#f7f9fa,#262b30) 0%,light-dark(#dfe4e8,#121417) 70%,light-dark(#cfd6db,#0b0c0e) 100%)}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.tools{position:absolute;left:12px;top:12px;display:flex;gap:6px;flex-wrap:wrap;right:12px;pointer-events:none}
+.tools>*{pointer-events:auto}
+.tb{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:8px 12px;font-size:13px;min-height:38px}
+.tb.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.exp{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 10px;font-size:13px}
+.exp input{width:110px}
+.solo{position:absolute;right:12px;bottom:34px;display:flex;align-items:center;gap:10px;background:#0d0f11;color:#fff;border-radius:8px;padding:6px 6px 6px 14px;font-size:13px;max-width:calc(100% - 24px)}
+.solo[hidden]{display:none}.solo span{color:#9aa4ad;white-space:nowrap}.solo b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.solo .tb{color:var(--ink)}
+.hbtn{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.hbtn .tb{font-size:13px}.lnk{font-size:12px;color:var(--mute);margin-top:6px;overflow-wrap:anywhere}
+.plabel{position:absolute;transform:translate(-50%,calc(-100% - 14px));background:var(--red);color:#fff;font-size:13px;font-weight:600;padding:5px 10px;border-radius:6px;pointer-events:none;white-space:nowrap;max-width:70%;overflow:hidden;text-overflow:ellipsis;z-index:2}
+.plabel::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:var(--red)}
+.plabel[hidden],.hidchip[hidden]{display:none}
+.hidchip{position:absolute;left:12px;bottom:34px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;max-width:320px;z-index:2}
+.hidchip summary{cursor:pointer;font-weight:600}.hidchip #hidL{max-height:200px;overflow:auto;margin:8px 0}
+.hidchip #hidL button{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:6px 2px;font-size:13px;text-align:left}
+.plist button.on{background:var(--ink);color:var(--panel)}.plist button.on small{color:inherit}
+.tag{font-size:11px;color:var(--red);margin-left:6px}
+.gate{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:radial-gradient(120% 90% at 50% 30%,#262b30,#0d0f11 70%);color:#eef1f3;overflow:auto}
+.gate[hidden]{display:none}
+.gbox{width:min(420px,100%);background:#16191c;border:1px solid #2f353b;border-radius:12px;padding:28px 26px}
+.gbox h2{font-size:22px;margin-bottom:4px}.gbox .sub{color:#9aa4ad;font-size:14px;margin:0 0 18px}
+.gbox label{color:#9aa4ad}.gbox input{width:100%;padding:11px 12px;border:1px solid #2f353b;border-radius:6px;background:#0d0f11;color:#eef1f3;font-size:16px}
+.gbox .btn{width:100%;background:#eef1f3;color:#0d0f11;margin-top:16px}
+.gbox .btn.sec{background:none;color:#eef1f3;border:1px solid #2f353b}
+.gbox .lnk2{display:block;width:100%;background:none;border:0;color:#9ec3ff;font-size:14px;margin-top:14px;padding:8px;text-align:center}
+.gbox .err{color:#ff6b61;font-size:14px;min-height:20px;margin-top:10px}
+.gbox .msg{background:#0d0f11;border:1px dashed #3a4249;border-radius:8px;padding:12px;font-size:14px;margin-top:12px;overflow-wrap:anywhere}
+.gbox .code{font:700 30px "Inter Tight";letter-spacing:.12em;text-align:center;margin:8px 0}
+.gbox .pin{font:700 26px "Inter Tight";letter-spacing:.06em;text-align:center;margin:10px 0;color:#fff;user-select:all}
+.gfoot{display:flex;justify-content:space-between;align-items:center;margin-top:20px;padding-top:14px;border-top:1px solid #2f353b;font-size:12px;color:#6d7882}
+.gfoot button{background:none;border:1px solid #2f353b;color:#9aa4ad;border-radius:6px;padding:6px 12px;font-size:13px;min-height:34px}
+.glog{font-size:13px;color:#9aa4ad;margin-top:14px;max-height:160px;overflow:auto}
+.glog div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #2f353b;padding:5px 0}
+.wm{position:fixed;inset:0;pointer-events:none;z-index:40;opacity:.07}
+.ubar{display:flex;gap:8px;align-items:center;font-size:12px;color:#9aa4ad}
+.ubar button{background:none;border:1px solid #3a4249;color:#c9d0d6;border-radius:6px;padding:5px 10px;font-size:12px;min-height:30px}
+.viewer #body form,.viewer #body details{display:none!important}
+.uh{font-size:14px;margin:18px 0 6px;color:#c9d0d6}
+.urow{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid #2f353b;padding:10px 0;flex-wrap:wrap}
+.urow span{color:#9aa4ad;font-size:13px}.urow small{color:#6d7882;font-size:12px}
+.ubtn{display:flex;gap:6px;flex-wrap:wrap}.ubtn button{border:0;background:#eef1f3;color:#0d0f11;border-radius:6px;padding:7px 10px;font-size:13px;font-weight:600;min-height:34px}
+.ubtn button.dim{background:none;color:#ff8a80;border:1px solid #4a2b2b}
+.gbox{max-height:calc(100vh - 40px);overflow:auto}
+#pendN{color:#ff6b61}
+.tip{position:absolute;pointer-events:none;background:#0d0f11;color:#fff;font-size:12px;padding:5px 8px;border-radius:4px;white-space:nowrap;display:none;z-index:3}
+.load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--mute);font-size:14px}
+.bar{width:240px;height:4px;background:var(--line);border-radius:2px;margin:10px auto 0;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ink)}
+.crumb{position:absolute;left:12px;bottom:12px;right:12px;font-size:12px;color:var(--mute);pointer-events:none}
+.pane{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column}
+.head{padding:16px 18px 12px;border-bottom:1px solid var(--line)}
+.head .path{font-size:12px;color:var(--mute);margin-bottom:4px;overflow-wrap:anywhere}
+.head h2{font-size:24px;overflow-wrap:anywhere}
+.head .code{font-size:13px;color:var(--mute);margin-top:2px}
+.head .hit{margin-top:10px;padding:8px 10px;border-left:3px solid var(--red);background:var(--chip);font-size:13px;overflow-wrap:anywhere}
+.tabs{display:flex;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{flex:1;border:0;background:none;padding:12px 6px;font-size:14px;font-weight:500;border-bottom:3px solid transparent;white-space:nowrap;min-height:44px}
+.tabs button.on{border-bottom-color:var(--ink);font-weight:700}
+.tabs .n{font-size:12px;color:var(--mute);margin-left:3px}
+.tabs .n.r{color:var(--red);font-weight:700}
+.body{overflow:auto;flex:1;padding:16px 18px 40px}
+.body h3{font-size:15px;margin:18px 0 8px}
+.body h3:first-child{margin-top:0}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+input.f,textarea,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--view);font-size:16px}
+textarea{min-height:90px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{border:0;background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:6px;font-weight:600;min-height:42px;margin-top:10px}
+.btn.red{background:var(--red);color:#fff}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+.card{border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:10px}
+.card .m{font-size:12px;color:var(--mute);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.card .m .x{margin-left:auto;border:0;background:none;color:var(--mute);font-size:12px;padding:4px}
+.card p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.card dl{display:grid;grid-template-columns:44px 1fr;gap:3px 8px;margin:8px 0 0;font-size:14px}
+.card dt{color:var(--mute)}.card dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.st{font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--red);color:#fff}
+.st.done{background:var(--chip);color:var(--mute)}
+.empty{color:var(--mute);font-size:14px;padding:14px;border:1px dashed var(--line);border-radius:8px;text-align:center}
+.note{font-size:13px;color:var(--mute);margin:8px 0}
+.plist{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:6px}
+.plist button{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:7px 10px;font-size:13px;text-align:left}
+.plist button:hover{background:var(--chip)}
+.plist small{color:var(--mute)}
+.ppl{display:flex;flex-wrap:wrap;gap:6px}
+.ppl span{background:var(--chip);border-radius:12px;padding:3px 10px;font-size:13px}
+.meter{height:8px;background:var(--chip);border-radius:4px;overflow:hidden;margin:6px 0}
+.meter i{display:block;height:100%;background:var(--ink)}
+.feed .card{cursor:pointer}
+.mob-toggle{display:none}
+@media(max-width:900px){
+ body{overflow:auto}
+ .app{display:flex;flex-direction:column;flex:none}
+ .stage{order:1;height:58vh;min-height:340px}
+ .pane{order:2;border-left:0;border-top:1px solid var(--line)}
+ .side{order:3;border-right:0;border-top:1px solid var(--line);max-height:none}
+ .body{overflow:visible}.tree{overflow:visible}
+ .kpis{width:100%;gap:12px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="gate" id="gate"><div class="gbox" id="gbox"><h2>12CH L3 이송장비 교육</h2><p class="sub">대외비 자료입니다. 불러오는 중…</p></div></div>
+<div class="wm" id="wm" hidden></div>
+<header class="top">
+ <div><h1>12CH L3 웨이퍼 이송장비 · 신규 입사자 교육</h1><div class="sub">부품을 클릭하면 기능, 부적합 이력, 심화 기록, 팀 의견을 볼 수 있습니다</div></div>
+ <div class="sp"></div>
+ <div class="ubar" id="ubar"></div>
+ <div class="kpis" id="kpis"><span><b id="kU">–</b>모듈</span><span><b id="kP">–</b>주요 부품</span><span class="alarm"><b id="kN">0</b>고객사 부적합 사례</span><span><b id="kO">0/11</b>의견 참여</span></div>
+</header>
+<div class="app">
+ <aside class="side">
+  <div class="search"><input id="q" type="search" placeholder="부품 검색 (품목명·도면번호·재질·제조사)" aria-label="검색"></div>
+  <div class="tree" id="tree"></div>
+ </aside>
+ <main class="stage" id="stage">
+  <canvas id="cv"></canvas>
+  <div class="load" id="load"><div><div id="loadT">3D 모델 불러오는 중…</div><div class="bar"><i id="loadB"></i></div></div></div>
+  <div class="tools">
+   <button class="tb" id="bFit">전체 보기</button>
+   <button class="tb" id="bIso" title="선택 모듈만 진하게 표시">선택만 보기</button>
+   <button class="tb" id="bClr">선택 해제</button>
+   <button class="tb" id="bX" title="겉 부품을 흐리게 해서 선택한 부품을 안쪽까지 보이게 함">투시 보기</button>
+   <button class="tb" id="bNcr" title="고객사 부적합이 발생한 부위를 빨갛게 표시">부적합 부위</button>
+   <button class="tb on" id="bFx" title="그림자·음영 효과 (느린 PC에서는 끄세요)">입체 효과</button>
+   <label class="exp">분해 <input type="range" id="exp" min="0" max="100" value="0" aria-label="분해 정도"></label>
+  </div>
+  <div class="tip" id="tip"></div>
+  <div class="solo" id="solo" hidden><span>모듈 단독 보기</span><b id="soloN"></b><button class="tb" id="bAll">전체 장비 보기</button></div>
+  <div class="plabel" id="plabel" hidden></div>
+  <div class="hidchip" id="hidc" hidden><details><summary>숨긴 부품 <b id="hidN"></b></summary><div id="hidL"></div><button class="tb" id="bRAll">모두 복원</button></details></div>
+  <div class="crumb">마우스: 왼쪽 드래그 회전 · 오른쪽 드래그 이동 · 휠 확대 · 클릭 선택</div>
+ </main>
+ <section class="pane">
+  <div class="head" id="head"></div>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="body" id="body"></div>
+ </section>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js?v=202612031046"></script>
+<script src="lib.min.js?v=202612031046"></script>
+<script type="module">
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TEAM=11;
+const S={solo:-1,meta:null,sel:-1,part:-1,tab:'func',iso:false,q:'',units:{},ncr:[],notes:[],ops:[],me:null,names:{},db:null,user:null,canWrite:true,dbState:'wait'};
+const fmt=t=>{const d=new Date(t);return isNaN(d)?'':`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`};
+const who=id=>ADMN[id]?ADMN[id]+' ★':(S.names[id]||'팀원');
+
+/* ---------- meta & tree ---------- */
+/* ---------- 보안: 로그인 · PIN · 암호화 ---------- */
+const TE=new TextEncoder(),TD=new TextDecoder();
+const b64d=s=>{const bin=atob(s.trim());const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u};
+const b64e=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+/* 파일 이름 자동 찾기: 모바일 업로드로 앞에 접두어가 붙어도 읽음 (GitHub 저장소 목록 조회) */
+let FILEMAP=null;
+async function fileUrl(n){
+  if(FILEMAP===null){FILEMAP={};
+    try{if(/\.github\.io$/.test(location.hostname)){const owner=location.hostname.split('.')[0],repo=location.pathname.split('/').filter(Boolean)[0];
+      const r=await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/`);
+      if(r.ok){for(const f of await r.json()){if(f.type!=='file')continue;
+        for(const k of ['d1.txt','d2.txt','d3.txt','vault.json','config.js']){if(f.name===k||f.name.endsWith(')'+k)){if(f.size>(FILEMAP[k]?.size??10))FILEMAP[k]={name:f.name,size:f.size}}}}}}}catch{}}
+  return encodeURIComponent(FILEMAP[n]?.name||n)+'?v=202612031046'}
+const VAULT=await (await fetch(await fileUrl('vault.json'))).json();
+async function kdf(secret,salt){const base=await crypto.subtle.importKey('raw',TE.encode(secret),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:VAULT.it},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function unseal(key,buf){return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.subarray(0,12)},key,buf.subarray(12)))}
+async function seal(key,data){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,data));const o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);return o}
+const B32='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const toB=(n,len)=>{let s='';for(let i=len-1;i>=0;i--)s+=B32[Number((n>>BigInt(5*i))&31n)];return s};
+const fromB=s=>{let n=0n;for(const c of s){const v=B32.indexOf(c);if(v<0)throw new Error('pin');n=(n<<5n)|BigInt(v)}return n};
+const normPin=s=>String(s).toUpperCase().replace(/O/g,'0').replace(/[IL]/g,'1').replace(/[^0-9A-Z]/g,'');
+const normEmail=s=>String(s).trim().toLowerCase();
+const okEmail=s=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+async function tmask(email,code){const h=new Uint8Array(await crypto.subtle.digest('SHA-256',TE.encode('pin|'+normEmail(email)+'|'+normPin(code))));let n=0n;for(let i=0;i<8;i++)n=(n<<8n)|BigInt(h[i]);return n>>4n}
+async function pinFor(M,email,code){return toB(fromB(M)^(await tmask(email,code)),12).replace(/(.{4})(?=.)/g,'$1-')}
+async function rawKFromMaster(M){return unseal(await kdf(M,b64d(VAULT.s1)),b64d(VAULT.kM))}
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}},del(k){try{localStorage.removeItem(k)}catch{}}};
+const AKEY=e=>'qc-acct:'+normEmail(e);
+const SEC={email:'',name:'',uid:'',admin:false,role:'V',key:null};
+const ADMN={};  /* 운영자 uid → 이름 */
+const FBC=window.FIREBASE_CONFIG,ADMINS=(window.QC_ADMINS||[]).map(normEmail);
+if(!FBC||!FBC.apiKey){$('#gbox').innerHTML='<h2>설정 필요</h2><p class="sub">config.js에 Firebase 설정이 없습니다. 설정 안내서를 확인해 주세요.</p>';await new Promise(()=>{})}
+firebase.initializeApp(FBC);
+const auth=firebase.auth(),fdb=firebase.firestore();
+const isAdminEmail=e=>ADMINS.includes(normEmail(e||''));
+function gate(){return new Promise(done=>{
+  const box=$('#gbox');let started=false,unsubMe=null;
+  const head=(t,sub)=>`<h2>${esc(t)}</h2><p class="sub">${sub}</p>`;
+  const foot=`<div class="gfoot"><span>대외비 · 무단 열람·유출 금지</span></div>`;
+  const busy=(f,on)=>{const b=f.querySelector('.btn');if(b){b.disabled=on;b.dataset.t=b.dataset.t||b.textContent;b.textContent=on?'확인 중…':b.dataset.t}};
+  const errMsg=e=>({'auth/invalid-credential':'이메일 또는 비밀번호가 맞지 않습니다.','auth/wrong-password':'이메일 또는 비밀번호가 맞지 않습니다.','auth/user-not-found':'가입되지 않은 이메일입니다.','auth/email-already-in-use':'이미 가입된 이메일입니다. 로그인해 주세요.','auth/weak-password':'비밀번호가 너무 약습니다 (8자 이상).','auth/invalid-email':'이메일 형식을 확인해 주세요.','auth/too-many-requests':'시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.','auth/network-request-failed':'네트워크 연결을 확인해 주세요.'}[e?.code]||'처리하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+  function vLogin(msg){
+    box.innerHTML=head('로그인','승인된 팀원만 열람할 수 있습니다.')+`<form id="gf">
+     <label for="ge">이메일</label><input id="ge" type="email" autocomplete="username" required value="${esc(LS.get('qc-last')||'')}">
+     <label for="gp">비밀번호</label><input id="gp" type="password" autocomplete="current-password" required>
+     <button class="btn">로그인</button><div class="err">${esc(msg||'')}</div></form>
+     <button class="lnk2" data-g="signup">처음이신가요? → 가입 요청</button><button class="lnk2" style="margin-top:0" data-g="reset">비밀번호를 잊었나요?</button>`+foot;
+    $('#gf').onsubmit=async e=>{e.preventDefault();const f=e.target,em=normEmail($('#ge').value);busy(f,true);
+      try{await auth.signInWithEmailAndPassword(em,$('#gp').value);LS.set('qc-last',em)}catch(er){busy(f,false);f.querySelector('.err').textContent=errMsg(er)}};
+  }
+  function vSignup(){
+    box.innerHTML=head('가입 요청','가입을 요청하면 운영자가 승인한 뒤 이용할 수 있습니다.')+`<form id="gf">
+     <label for="gn">이름</label><input id="gn" required maxlength="30" autocomplete="name">
+     <label for="ge">이메일 (아이디)</label><input id="ge" type="email" required autocomplete="username">
+     <label for="gp">비밀번호 (8자 이상)</label><input id="gp" type="password" minlength="8" required autocomplete="new-password">
+     <label for="gp2">비밀번호 확인</label><input id="gp2" type="password" minlength="8" required autocomplete="new-password">
+     <button class="btn">가입 요청</button><div class="err"></div></form><button class="lnk2" data-g="login">← 로그인으로</button>`+foot;
+    $('#gf').onsubmit=async e=>{e.preventDefault();const f=e.target,er=f.querySelector('.err'),nm=$('#gn').value.trim(),em=normEmail($('#ge').value),pw=$('#gp').value;
+      if(!nm){er.textContent='이름을 입력해 주세요.';return}if(pw.length<8){er.textContent='비밀번호는 8자 이상이어야 합니다.';return}if(pw!==$('#gp2').value){er.textContent='비밀번호가 서로 다릅니다.';return}
+      busy(f,true);try{LS.set('qc-signup-name',nm);const c=await auth.createUserWithEmailAndPassword(em,pw);LS.set('qc-last',em);
+        if(!isAdminEmail(em))await fdb.collection('users').doc(c.user.uid).set({email:em,name:nm,status:'pending',role:'V',reqAt:Date.now()});
+        try{await c.user.sendEmailVerification()}catch{}route(c.user)}
+      catch(x){busy(f,false);er.textContent=errMsg(x)}};
+  }
+  function vReset(){
+    box.innerHTML=head('비밀번호 재설정','가입한 이메일로 재설정 링크를 보내드립니다.')+`<form id="gf">
+     <label for="ge">이메일</label><input id="ge" type="email" required value="${esc(LS.get('qc-last')||'')}">
+     <button class="btn">재설정 메일 보내기</button><div class="err"></div></form><button class="lnk2" data-g="login">← 로그인으로</button>`+foot;
+    $('#gf').onsubmit=async e=>{e.preventDefault();const f=e.target;busy(f,true);
+      try{await auth.sendPasswordResetEmail(normEmail($('#ge').value));f.innerHTML='<div class="msg">재설정 메일을 보냈습니다. 메일함(스팸함 포함)을 확인해 주세요.</div>'}
+      catch(er){busy(f,false);f.querySelector('.err').textContent=errMsg(er)}};
+  }
+  const outBtn='<button class="btn sec" type="button" data-g="out">로그아웃</button>';
+  function vPending(d){
+    box.innerHTML=head('승인 대기 중','운영자가 승인하면 자동으로 화면이 열립니다. 이 창을 열어두거나 나중에 다시 로그인하세요.')+
+     `<div class="msg">${esc(d.name||'')} · ${esc(d.email||'')}<br><span style="color:#9aa4ad">요청 시각 ${esc(new Date(d.reqAt||Date.now()).toLocaleString('ko-KR'))}</span></div>`+outBtn+foot;
+  }
+  function vDenied(st){box.innerHTML=head(st==='revoked'?'접근이 해제되었습니다':'가입이 승인되지 않았습니다','필요하면 운영자에게 문의해 주세요.')+outBtn+foot}
+  function vVerify(u){
+    box.innerHTML=head('운영자 이메일 인증',`운영자 계정(${esc(u.email)})은 이메일 인증이 필요합니다. 받은 메일의 링크를 누른 뒤 "인증 완료"를 눌러 주세요.`)+
+     `<button class="btn" type="button" data-g="sendv">인증 메일 보내기</button><button class="btn sec" type="button" data-g="checkv">인증 완료</button><div class="err" id="gerr"></div>`+outBtn+foot;
+  }
+  function vSetup(){
+    box.innerHTML=head('처음 설정 (운영자)','교육 자료 열쇠를 등록합니다. 처음 한 번만 하면 됩니다. 받은 관리자 비밀번호를 입력하세요.')+`<form id="gf">
+     <label for="ga">관리자 비밀번호</label><input id="ga" type="password" required autocomplete="off">
+     <button class="btn">열쇠 등록</button><div class="err"></div></form>`+outBtn+foot;
+    $('#gf').onsubmit=async e=>{e.preventDefault();const f=e.target;busy(f,true);
+      try{const M=TD.decode(await unseal(await kdf($('#ga').value,b64d(VAULT.s2)),b64d(VAULT.mA)));const raw=await rawKFromMaster(M);
+        await fdb.doc('secret/key').set({k:b64e(raw),at:Date.now()});route(auth.currentUser)}
+      catch{busy(f,false);f.querySelector('.err').textContent='관리자 비밀번호가 맞지 않거나 저장 권한이 없습니다 (보안 규칙의 운영자 이메일 확인).'}};
+  }
+  function askName(pre){return new Promise(res=>{
+    box.innerHTML=head('운영자 이름','팀 의견과 기록에 표시될 이름을 입력하세요. 이름 뒤에 운영자 표시(★)가 붙습니다.')+`<form id="gf">
+     <label for="gn">이름</label><input id="gn" required maxlength="30" value="${esc(pre||'')}"><button class="btn">확인</button></form>`+foot;
+    $('#gf').onsubmit=e=>{e.preventDefault();const v=$('#gn').value.trim();if(v)res(v)}})}
+  async function enter(u,admin,role,name){
+    let s;try{s=await fdb.doc('secret/key').get()}catch{box.innerHTML=head('오류','열쇠를 불러오지 못했습니다. 승인 상태와 보안 규칙을 확인해 주세요.')+outBtn;return}
+    if(!s.exists){if(admin){vSetup();return}box.innerHTML=head('준비 중','운영자가 아직 처음 설정을 마치지 않았습니다.')+outBtn;return}
+    const raw=b64d(s.data().k);
+    if(admin){let nm=(u.displayName||'').trim();
+      if(!nm){nm=await askName(LS.get('qc-signup-name')||'');try{await u.updateProfile({displayName:nm})}catch{}}
+      name=nm;ADMN[u.uid]=nm;try{await fdb.doc('secret/profile').set({admins:{[u.uid]:nm}},{merge:true})}catch{}}
+    try{const pr=await fdb.doc('secret/profile').get();if(pr.exists)Object.assign(ADMN,pr.data().admins||{})}catch{}
+    SEC.email=normEmail(u.email);SEC.uid=u.uid;SEC.admin=admin;SEC.role=admin?'E':role;SEC.name=name||SEC.email;if(admin)ADMN[u.uid]=SEC.name;
+    SEC.key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+    started=true;if(unsubMe)unsubMe();$('#gate').hidden=true;done(SEC);
+  }
+  async function route(u){
+    if(unsubMe){unsubMe();unsubMe=null}
+    if(!u){vLogin();return}
+    if(isAdminEmail(u.email)){if(!u.emailVerified){vVerify(u);return}await enter(u,true,'E','운영자');return}
+    unsubMe=fdb.collection('users').doc(u.uid).onSnapshot(async s=>{
+      if(started)return;
+      if(!s.exists){try{await fdb.collection('users').doc(u.uid).set({email:normEmail(u.email),name:LS.get('qc-signup-name')||u.email,status:'pending',role:'V',reqAt:Date.now()})}catch{}return}
+      const d=s.data();
+      if(d.status==='approved')await enter(u,false,d.role==='E'?'E':'V',d.name);
+      else if(d.status==='pending')vPending(d);else vDenied(d.status)},
+      ()=>vLogin('계정 정보를 불러오지 못했습니다.'));
+  }
+  box.onclick=async e=>{const g=e.target.closest('[data-g]')?.dataset.g;if(!g)return;
+    if(g==='login')vLogin();else if(g==='signup')vSignup();else if(g==='reset')vReset();
+    else if(g==='out'){await auth.signOut();vLogin()}
+    else if(g==='sendv'){try{await auth.currentUser.sendEmailVerification();$('#gerr').textContent='인증 메일을 보냈습니다.'}catch(er){$('#gerr').textContent=errMsg(er)}}
+    else if(g==='checkv'){await auth.currentUser.reload();await auth.currentUser.getIdToken(true);if(auth.currentUser.emailVerified)route(auth.currentUser);else $('#gerr').textContent='아직 인증되지 않았습니다. 메일의 링크를 먼저 눌러 주세요.'}};
+  auth.onAuthStateChanged(u=>{if(started){if(!u)location.reload();return}route(u)});
+})}
+await gate();
+/* 로그인 이후: 워터마크 · 사용자 표시 */
+{const t=`대외비 · ${SEC.email} · ${new Date().toLocaleDateString('ko-KR')}`.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="420" height="220"><text x="20" y="130" transform="rotate(-22 210 110)" font-family="sans-serif" font-size="17" fill="#000">${t}</text></svg>`;
+ const wm=$('#wm');wm.style.background=`url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}") repeat`;wm.hidden=false;
+ $('#ubar').innerHTML=`<span>${esc(SEC.name)}${SEC.admin?' ★':''} · ${SEC.admin?'운영자':SEC.role==='E'?'편집자':'열람자'}</span>${SEC.admin?'<button type="button" id="bUsers">가입 승인 <b id="pendN"></b></button>':''}<button type="button" id="bOut">로그아웃</button>`;
+ $('#bOut').onclick=async()=>{await auth.signOut()};}
+async function getEnc(url,prog){const r=await fetch(await fileUrl(url));const len=+r.headers.get('content-length')||0;
+  if(!r.body||!prog){return unseal(SEC.key,b64d(await r.text()))}
+  const rd=r.body.getReader(),parts=[];let got=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;prog(got,len)}
+  const all=new Uint8Array(got);let o=0;for(const p of parts){all.set(p,o);o+=p.length}
+  return unseal(SEC.key,b64d(TD.decode(all)))}
+const encRec=async b=>{b={...b,nm:SEC.name};const {unit,by,at,...rest}=b;return {unit,by,at,enc:b64e(await seal(SEC.key,TE.encode(JSON.stringify(rest))))}};
+const decRec=async d=>{if(!d.enc)return d;try{const {enc,...k}=d;return {...k,...JSON.parse(TD.decode(await unseal(SEC.key,b64d(enc))))}}catch{return {...d,symptom:'(복호화 불가)',text:'(복호화 불가)',title:'(복호화 불가)',body:''}}};
+const meta=JSON.parse(TD.decode(await getEnc('d2.txt')));
+let bom={parts:{},units:{}};try{bom=JSON.parse(TD.decode(await getEnc('d3.txt')))}catch{}
+
+const BI=n=>bom.parts[n];
+const dn=n=>BI(n)?.nm?`${BI(n).nm} (${n})`:n;
+const ok=v=>v&&v!=='-'&&v!=='None';const bomLine=n=>{const b0=BI(n);if(!b0)return '';const b=Object.fromEntries(Object.entries(b0).filter(([k,v])=>ok(v)));return [b.sp&&('규격 '+b.sp),b.mt&&('재질 '+b.mt),b.fn&&('후처리 '+b.fn),b.hw,b.mk&&('제조사 '+b.mk)].filter(Boolean).join(' · ')+(b.rev?` · BOM 도면번호 ${b.cd} (리비전 상이)`:'')};
+S.meta=meta;
+const units=meta.units, parts=meta.parts;
+const BOLT=/볼트|극저두|bolt|screw|^M\d+(\.\d+)?\s*[xX]\s*\d|와셔|와샤|washer|^\s*JIS\s*G|핀|pin/i, NUMONLY=/^[A-Z0-9]+(-[A-Z0-9]+)+(_MIR)?(_\d+)*$|^\s*\d+([_.\-]\d+)*\s*$|육각너트/;
+const hidden=new Uint8Array(parts.length),noSearch=new Uint8Array(parts.length);
+parts.forEach((p,i)=>{const b=BOLT.test(p.n)||/볼트|극저두|와셔|와샤|WASHER|육각\s*서포트/i.test(BI(p.n)?.nm||'')||/^\s*300\s*WAFER/i.test(p.n);if(b||NUMONLY.test(p.n))hidden[i]=1;if(b||(hidden[i]&&!BI(p.n)))noSearch[i]=1});
+const stext=n=>{const b=BI(n);return (n+' '+(b?[b.nm,b.sp,b.mt,b.mk,b.hw,b.cd].join(' '):'')).toLowerCase()};
+units.forEach(u=>{u.key=u.parts.filter(p=>!hidden[p])});
+units.forEach((u,i)=>{u.i=i;u.l1=u.path[1]||'(최상위)';u.l2=u.path[2]||'(직속 부품)';u.code=u.loose?'단품 모음':(u.path[3]||u.name)});
+$('#kU').textContent=units.filter(u=>!u.empty).length;
+$('#kP').textContent=(parts.length-hidden.reduce((a,b)=>a+b,0)).toLocaleString();
+const alias=i=>S.units['u'+i]?.alias||'';
+/* 전장 모듈 (전장 BOM) */
+const ELEC={},ESIDE={EFEM:[],PROCESS:[]};
+for(const side of ['EFEM','PROCESS']){const E=bom.elec?.[side];if(!E)continue;
+  E.mods.forEach((m,mi)=>{const id=`e${side[0]}${mi}`;const all=m.g.flatMap(g=>g.p.map(x=>({...x,g:g.n})));
+    ELEC[id]={id,side,ver:E.ver,code:m.code,name:m.name,groups:m.g,parts:all,subs:[]};ESIDE[side].push(id);
+    m.g.forEach((g,gi)=>{if(g.n==='(공통)')return;const sid=`${id}g${gi}`;ELEC[sid]={id:sid,side,ver:E.ver,code:m.code,name:g.n,parent:id,groups:[g],parts:g.p.map(x=>({...x,g:g.n})),subs:[]};ELEC[id].subs.push(sid)})})}
+const isE=k=>typeof k==='string'&&k[0]==='e';
+const codeOf=k=>isE(k)?ELEC[k].code+(ELEC[k].parent?' / '+ELEC[k].name:''):units[k].code;
+const sideOf=l1=>{const n=(bom.asm?.[l1]||l1).toUpperCase();return n.includes('PROCESS')?'PROCESS':n.includes('EFEM')?'EFEM':null};
+const uTitle=i=>isE(i)?(alias(i)||ELEC[i]?.name||'(이전 전장 모듈)'):(alias(i)||bom.units[i]||units[i]?.code||'');
+const openCount=i=>S.ncr.filter(r=>r.unit===i).length;
+
+function renderTree(){
+  const box=$('#tree');
+  if(S.q){
+    const q=S.q.toLowerCase(), hitsU=[], hitsP=new Map();
+    units.forEach((u,i)=>{if(!u.empty&&(u.code+' '+alias(i)+' '+u.l1+' '+u.l2).toLowerCase().includes(q))hitsU.push(i)});
+    const sc=new Map();parts.forEach((p,i)=>{if(!noSearch[i]&&(sc.has(p.n)?sc.get(p.n):(sc.set(p.n,stext(p.n).includes(q)),sc.get(p.n)))){const k=p.n+'|'+p.u;const h=hitsP.get(k)||{n:p.n,u:p.u,ids:[]};h.ids.push(i);hitsP.set(k,h)}});
+    const ps=[...hitsP.values()].slice(0,150);
+    const eh=[];for(const id in ELEC){const E=ELEC[id];if(E.parent)continue;
+      if((E.name+' '+E.code+' '+alias(id)).toLowerCase().includes(q))eh.push({id,t:'모듈'});
+      for(const x of E.parts){if([x.pn,x.nm,x.sp].join(' ').toLowerCase().includes(q)){eh.push({id:x.g!=='(공통)'?(E.subs.find(s=>ELEC[s].name===x.g)||id):id,t:'전장',x});if(eh.length>150)break}}}
+    box.innerHTML=`<div class="res">${hitsU.map(i=>`<button data-u="${i}">${esc(uTitle(i))}<small>모듈 · ${esc(units[i].l2)}</small></button>`).join('')}
+    ${ps.map(h=>`<button data-u="${h.u}" data-ids="${h.ids.join(',')}">${esc(BI(h.n)?.nm||h.n)}${h.ids.length>1?` ×${h.ids.length}`:''}<small>${BI(h.n)?.nm?esc(h.n)+' · ':''}${esc(uTitle(h.u))}</small></button>`).join('')}
+    ${eh.map(r=>`<button data-u="${r.id}">${esc(r.x?r.x.nm+' '+(r.x.sp||''):uTitle(r.id))}<small>${r.x?'전장 · '+esc(r.x.pn||'')+' · ':'전장 모듈 · '}${esc(ELEC[r.id].side)} › ${esc(uTitle(r.id))}</small></button>`).join('')}
+    ${!hitsU.length&&!ps.length&&!eh.length?'<p class="note" style="padding:0 14px">검색 결과가 없습니다.</p>':''}</div>`;
+    const all=[];ps.forEach(h=>all.push(...h.ids));highlightIds(all);
+    return;
+  }
+  const g=new Map();
+  units.forEach((u,i)=>{if(u.empty)return;if(!g.has(u.l1))g.set(u.l1,new Map());const m=g.get(u.l1);if(!m.has(u.l2))m.set(u.l2,[]);m.get(u.l2).push(i)});
+  let h='';
+  for(const [l1,m] of g){
+    const sum=[...m.values()].flat().reduce((a,i)=>a+units[i].key.length,0);
+    const gn=c=>bom.asm?.[c]?`${esc(bom.asm[c])} <small style="color:var(--mute);font-weight:400">${esc(c)}</small>`:esc(c);
+    const side=sideOf(l1),eids=side?ESIDE[side]:[];
+    h+=`<details open><summary>${gn(l1)} <small style="color:var(--mute);font-weight:400">${sum}</small></summary>`;
+    if(eids.length)h+=`<details class="kind" ${isE(S.sel)?'':'open'}><summary>기구 <small style="color:var(--mute);font-weight:400">${sum}</small></summary>`;
+    for(const [l2,arr] of m){
+      const op=arr.some(i=>i===S.sel);
+      h+=`<details ${op?'open':''}><summary>${gn(l2)}</summary>`;
+      h+=arr.map(i=>`<button class="u ${i===S.sel?'on':''}" data-u="${i}"><span>${esc(uTitle(i))}${openCount(i)?'<i class="dot" title="고객사 부적합 사례 있음"></i>':''}</span><small>${units[i].key.length}</small></button>`).join('');
+      h+='</details>';
+    }
+    if(eids.length){
+      h+='</details>';
+      const esum=eids.reduce((a,id)=>a+ELEC[id].parts.length,0);
+      const eopen=isE(S.sel)&&ELEC[S.sel].side===side;
+      h+=`<details class="kind" ${eopen?'open':''}><summary>전장 <small style="color:var(--mute);font-weight:400">${esum} · BOM ${esc(ELEC[eids[0]].ver)}</small></summary>`;
+      for(const id of eids){const E=ELEC[id];
+        h+=`<button class="u ${id===S.sel?'on':''}" data-u="${id}"><span>${esc(uTitle(id))}${openCount(id)?'<i class="dot" title="고객사 부적합 사례 있음"></i>':''}</span><small>${E.parts.length}</small></button>`;
+        h+=E.subs.map(sid=>`<button class="u sub ${sid===S.sel?'on':''}" data-u="${sid}"><span>└ ${esc(uTitle(sid))}${openCount(sid)?'<i class="dot"></i>':''}</span><small>${ELEC[sid].parts.length}</small></button>`).join('');
+      }
+      h+='</details>';
+    }
+    h+='</details>';
+  }
+  box.innerHTML=h;
+}
+$('#tree').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b)return;if(S.solo>=0&&!b.dataset.ids&&!isE(b.dataset.u)&&+b.dataset.u!==S.solo){setSolo(+b.dataset.u);return}const ids=b.dataset.ids?b.dataset.ids.split(',').map(Number):null;if(ids){focusPart(ids);return}const k=isE(b.dataset.u)?b.dataset.u:+b.dataset.u;if(isE(k)&&S.solo>=0)setSolo(-1);select(k,-1,null,!isE(k))});
+let qt;$('#q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{S.q=e.target.value.trim();renderTree();if(!S.q)applySel()},200)});
+
+/* ---------- 3D ---------- */
+const {THREE,OrbitControls,GLTFLoader,MeshoptDecoder,BVH,RoomEnvironment,EffectComposer,RenderPass,GTAOPass,OutputPass}=window.LIB;
+THREE.BufferGeometry.prototype.computeBoundsTree=BVH.computeBoundsTree;
+THREE.Mesh.prototype.raycast=BVH.acceleratedRaycast;
+const cv=$('#cv'),stage=$('#stage');
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=0.82;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(40,1,0.01,200);
+const ctl=new OrbitControls(cam,cv);
+const pmrem=new THREE.PMREMGenerator(renderer);
+scene.environment=pmrem.fromScene(new RoomEnvironment(),0.04).texture;scene.environmentIntensity=0.38;
+scene.add(new THREE.HemisphereLight(0xf2f6ff,0x5a6168,0.55));
+const dl=new THREE.DirectionalLight(0xfff6ea,2.4);dl.castShadow=true;dl.shadow.mapSize.set(4096,4096);dl.shadow.bias=-0.0004;dl.shadow.normalBias=0.01;scene.add(dl);scene.add(dl.target);
+const dl2=new THREE.DirectionalLight(0xdfe8ff,0.7);scene.add(dl2);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShadowMaterial({opacity:.38}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+let FX=true,composer=null,gtao=null;
+try{const W=Math.max(1,stage.clientWidth),H=Math.max(1,stage.clientHeight);
+ const rt=new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType,samples:4});
+ composer=new EffectComposer(renderer,rt);composer.addPass(new RenderPass(scene,cam));
+ gtao=new GTAOPass(scene,cam,W,H);gtao.updateGtaoMaterial({radius:0.6,distanceExponent:1.6,thickness:1.5,scale:1.6,samples:16});gtao.blendIntensity=1;composer.addPass(gtao);
+ composer.addPass(new OutputPass());}catch(e){console.warn('fx off',e);composer=null}
+const shadowsDirty=()=>{renderer.shadowMap.needsUpdate=true};
+let dirty=true;const draw=()=>{dirty=true};
+ctl.addEventListener('change',draw);
+function size(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);composer?.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();draw()}
+const ro=new ResizeObserver(size);ro.observe(stage);
+let moving=false,still=null;
+ctl.addEventListener('start',()=>{moving=true;clearTimeout(still)});
+ctl.addEventListener('end',()=>{clearTimeout(still);still=setTimeout(()=>{moving=false;draw()},120)});
+renderer.setAnimationLoop(()=>{if(!dirty)return;dirty=false;
+  if(FX&&composer&&!moving){composer.render()}else{renderer.render(scene,cam)}
+  placeLabel()});
+let labPos=null;const _v=new THREE.Vector3();
+function placeLabel(){const el=document.getElementById('plabel');if(!labPos){el.hidden=true;return}
+  _v.copy(labPos).project(cam);if(_v.z>1){el.hidden=true;return}
+  el.hidden=false;el.style.left=((_v.x+1)/2*stage.clientWidth)+'px';el.style.top=((1-_v.y)/2*stage.clientHeight)+'px'}
+document.getElementById('bFx').onclick=e=>{FX=!FX;e.currentTarget.classList.toggle('on',FX);renderer.shadowMap.enabled=FX;floor.visible=FX;meshes.forEach(m=>{if(m?.userData.edge)m.userData.edge.visible=FX&&m.material===mat});
+  meshes.forEach(m=>{if(m)m.material.needsUpdate=true});mat.needsUpdate=true;shadowsDirty();draw()};
+
+const TW=128,selData=new Uint8Array(TW*TW),hidData=new Uint8Array(TW*TW);
+const selTex=new THREE.DataTexture(selData,TW,TW,THREE.RedFormat,THREE.UnsignedByteType);selTex.needsUpdate=true;
+const hidTex=new THREE.DataTexture(hidData,TW,TW,THREE.RedFormat,THREE.UnsignedByteType);hidTex.needsUpdate=true;
+const UNI={uSel:{value:selTex},uHid:{value:hidTex},uX:{value:0},uThr:{value:0}};
+const HI='if(vSel>0.7)gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(0.91,0.15,0.10),0.7);else if(vSel>0.2&&uX<0.5)gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(0.15,0.45,0.95),0.35);';
+function inject(m,kind){
+  const cond={main:'vHid>0.5||(uX>0.5&&vSel<uThr)',depth:'vHid>0.5||(uX>0.5&&vSel<uThr)',xg:'vHid>0.5||uX<0.5||vSel>=uThr',ghost:'vHid>0.5',edge:'vHid>0.5'}[kind];
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,UNI);
+    s.vertexShader='attribute float _partid;\nuniform sampler2D uSel;uniform sampler2D uHid;\nvarying float vSel;varying float vHid;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nint pid=int(_partid+0.5);ivec2 tc=ivec2(pid%128,pid/128);vSel=texelFetch(uSel,tc,0).r;vHid=texelFetch(uHid,tc,0).r;');
+    let f='varying float vSel;varying float vHid;uniform float uX;uniform float uThr;\n'+s.fragmentShader.replace('void main() {','void main() {\nif('+cond+')discard;');
+    if(kind==='main')f=f.replace('#include <dithering_fragment>','#include <dithering_fragment>\n'+HI);
+    if(kind==='edge')f=f.replace('#include <fog_fragment>','#include <fog_fragment>\nif(uX>0.5&&vSel<uThr)gl_FragColor.a*=0.12;');
+    s.fragmentShader=f};
+  m.customProgramCacheKey=()=>'k-'+kind;return m}
+const mat=new THREE.MeshStandardMaterial({vertexColors:true,color:0xc9ced3,metalness:.4,roughness:.48,side:THREE.DoubleSide,shadowSide:THREE.BackSide});
+inject(mat,'main');
+const depthMat=inject(new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking}),'depth');
+const edgeMat=inject(new THREE.LineBasicMaterial({color:0x1a1e22,transparent:true,opacity:.45,depthWrite:false}),'edge');
+const ghost=inject(new THREE.MeshBasicMaterial({color:0x8a939b,transparent:true,opacity:.07,depthWrite:false}),'ghost');
+const xmat=inject(new THREE.MeshStandardMaterial({color:0x5f6b76,metalness:0,roughness:.8,transparent:true,opacity:.2,depthWrite:false,side:THREE.DoubleSide}),'xg');
+let baseY=0;const meshes=[];let center=new THREE.Vector3(),radius=1;
+
+const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
+const glbBuf=await getEnc('d1.txt',(g,t)=>{$('#loadB').style.width=(t?Math.min(100,g/t*100):50)+'%';$('#loadT').textContent=`3D 모델 불러오는 중… ${(g/1048576).toFixed(1)}${t?' / '+(t/1048576).toFixed(1):''} MB`});
+$('#loadT').textContent='암호 해제 및 3D 구성 중…';
+loader.parse(glbBuf.buffer,'',g=>{
+  const root=g.scene;scene.add(root);
+  root.traverse(o=>{if(o.isMesh&&!o.userData.isX){const ui=o.userData.unit??+o.name.slice(1);o.material=mat;o.userData.unit=ui;meshes[ui]=o;
+    o.castShadow=true;o.receiveShadow=true;o.customDepthMaterial=depthMat;
+    {const gm=new THREE.Mesh(o.geometry,xmat);gm.userData.isX=true;gm.raycast=()=>{};gm.renderOrder=3;gm.visible=false;o.add(gm);o.userData.xg=gm}o.userData.c=new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());o.userData.p0=o.position.clone()}});
+  const bb=new THREE.Box3().setFromObject(root);center=bb.getCenter(new THREE.Vector3());radius=bb.getSize(new THREE.Vector3()).length()/2;
+  baseY=bb.min.y;floor.scale.set(radius*6,radius*6,1);floor.position.set(center.x,bb.min.y-0.002,center.z);
+  dl.target.position.copy(center);dl.position.copy(center).add(new THREE.Vector3(radius*.9,radius*2.2,radius*1.3));
+  dl2.position.copy(center).add(new THREE.Vector3(-radius*1.5,radius*.6,-radius));
+  const sc=dl.shadow.camera;sc.left=sc.bottom=-radius*1.15;sc.right=sc.top=radius*1.15;sc.near=radius*.5;sc.far=radius*5;sc.updateProjectionMatrix();
+  shadowsDirty();
+  fit();$('#load').remove();draw();readHash();renderHid();applyX();
+  setTimeout(()=>{meshes.forEach(m=>m&&m.geometry.computeBoundsTree())},50);
+  const todo=meshes.filter(Boolean).sort((a,b)=>a.geometry.index.count-b.geometry.index.count);
+  const step=()=>{const m=todo.shift();if(!m)return;try{
+    const eg=new THREE.EdgesGeometry(m.geometry,38),pa=m.geometry.attributes.position,pi=m.geometry.attributes._partid,K=v=>Math.round(v*32767),map=new Map();
+    for(let i=0;i<pa.count;i++)map.set(K(pa.getX(i))+','+K(pa.getY(i))+','+K(pa.getZ(i)),pi.getX(i));
+    const ep=eg.attributes.position,ids=new Float32Array(ep.count);for(let i=0;i<ep.count;i++)ids[i]=map.get(K(ep.getX(i))+','+K(ep.getY(i))+','+K(ep.getZ(i)))??0;
+    eg.setAttribute('_partid',new THREE.BufferAttribute(ids,1));
+    const e=new THREE.LineSegments(eg,edgeMat);e.raycast=()=>{};e.renderOrder=2;m.add(e);m.userData.edge=e;
+    e.visible=FX&&m.material===mat;draw()}catch(er){console.warn(er)}setTimeout(step,0)};setTimeout(step,300);
+},
+ err=>{$('#loadT').textContent='3D 모델을 불러오지 못했습니다. 새로고침해 주세요.';console.error(err)});
+
+function fit(box){
+  let c=center,r=radius;
+  if(box){c=box.getCenter(new THREE.Vector3());r=Math.max(box.getSize(new THREE.Vector3()).length()/2,.05)}
+  const vf=cam.fov*Math.PI/360,hf=Math.atan(Math.tan(vf)*cam.aspect);const d=r/Math.sin(Math.min(vf,hf))*1.08;
+  const dir=new THREE.Vector3(1,.7,1.3).normalize();
+  cam.position.copy(c).addScaledVector(dir,d);cam.near=d/200;cam.far=d*20;cam.updateProjectionMatrix();
+  ctl.target.copy(c);ctl.update();draw();
+}
+function unitBox(i){const m=meshes[i];if(!m)return null;return new THREE.Box3().setFromObject(m)}
+function highlightIds(ids,unit){
+  selData.fill(0);
+  if(unit>=0&&unit!==S.solo)for(const p of units[unit].parts)selData[p]=100;
+  if(ids)for(const p of ids)selData[p]=255;
+  selTex.needsUpdate=true;draw();
+}
+function applySel(){
+  const ids=S.partIds||(S.part>=0?[S.part]:null);
+  highlightIds(ids,S.sel);
+  meshes.forEach((m,i)=>{if(!m)return;m.visible=S.solo<0||i===S.solo;m.material=(S.iso&&S.sel>=0&&i!==S.sel)?ghost:mat;m.renderOrder=m.material===ghost?1:0;m.castShadow=m.material===mat;if(m.userData.edge)m.userData.edge.visible=FX&&m.material===mat});shadowsDirty();
+  applyX();$('#bIso').classList.toggle('on',S.iso);draw();
+}
+function selIds(){return S.partIds?.length?S.partIds:(S.part>=0?[S.part]:[])}
+function partBox(ids){
+  const set=new Set(ids),box=new THREE.Box3(),v=new THREE.Vector3();
+  for(const ui of new Set(ids.map(p=>parts[p].u))){const m=meshes[ui];if(!m)continue;m.updateWorldMatrix(true,false);
+    const pa=m.geometry.attributes.position,pi=m.geometry.attributes._partid;
+    for(let i=0;i<pa.count;i++){if(set.has(Math.round(pi.getX(i)))){v.fromBufferAttribute(pa,i).applyMatrix4(m.matrixWorld);box.expandByPoint(v)}}}
+  return box.isEmpty()?null:box}
+function setLabel(){const ids=selIds();if(!ids.length){labPos=null;draw();return}
+  const b=partBox([ids[0]]);if(!b){labPos=null;return}
+  labPos=b.getCenter(new THREE.Vector3());labPos.y=b.max.y;
+  const el=document.getElementById('plabel');el.textContent=(BI(parts[ids[0]].n)?.nm||parts[ids[0]].n)+(ids.length>1?` ×${ids.length}`:'');draw()}
+function focusPart(ids){if(!ids.length)return;
+  const u=parts[ids[0]].u;
+  if(S.ncrOn){S.ncrOn=false;$('#bNcr').classList.remove('on')}
+  S.sel=u;S.part=ids[0];S.partIds=ids;S.xray=true;
+  applySel();renderTree();renderPane();setLabel();
+  const b=partBox([ids[0]]);if(b){const c=b.getCenter(new THREE.Vector3()),r=Math.max(b.getSize(new THREE.Vector3()).length()/2,.04)*2.2;fit(new THREE.Box3(c.clone().subScalar(r),c.clone().addScalar(r)))}}
+let HKEY='hidparts';
+function setHidden(ids,on){ids.forEach(p=>hidData[p]=on?255:0);hidTex.needsUpdate=true;
+  try{localStorage.setItem(HKEY,JSON.stringify([...hidData.keys()].filter(i=>hidData[i])))}catch{}
+  renderHid();applyX();renderPane();if(on){labPos=null}else setLabel();draw()}
+function renderHid(){
+  const ids=[...hidData.keys()].filter(i=>hidData[i]&&i<parts.length);
+  $('#hidc').hidden=!ids.length;$('#hidN').textContent=ids.length+'개';
+  const g=new Map();ids.forEach(p=>{const k=parts[p].n+'|'+parts[p].u;const a=g.get(k)||[];a.push(p);g.set(k,a)});
+  $('#hidL').innerHTML=[...g].map(([k,a])=>`<button data-r="${a.join(',')}"><span>${esc(dn(parts[a[0]].n))}${a.length>1?' ×'+a.length:''}</span><small>복원</small></button>`).join('');
+}
+$('#hidL').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b)setHidden(b.dataset.r.split(',').map(Number),false)});
+$('#bRAll').onclick=()=>setHidden([...hidData.keys()].filter(i=>hidData[i]),false);
+$('#bX').onclick=()=>{S.xray=!S.xray;applyX()};
+try{const sv=JSON.parse(localStorage.getItem(HKEY)||'[]');sv.forEach(p=>{if(p<parts.length)hidData[p]=255});hidTex.needsUpdate=true}catch{}
+function applyX(){
+  UNI.uX.value=S.xray?1:0;
+  UNI.uThr.value=(S.partIds?.length||S.part>=0)?0.7:(S.sel>=0?0.2:0);
+  meshes.forEach(m=>{if(m?.userData.xg)m.userData.xg.visible=S.xray&&m.visible&&m.material===mat});
+  const anyHid=hidData.some(v=>v);if(gtao)gtao.enabled=!(S.xray||anyHid);
+  $('#bX').classList.toggle('on',!!S.xray);shadowsDirty();draw();
+}
+$('#exp').addEventListener('input',e=>{const f=e.target.value/100*1.2;meshes.forEach(m=>{if(!m)return;const v=m.userData.c.clone().sub(center);m.position.copy(m.userData.p0).addScaledVector(v,f)});shadowsDirty();draw()});
+$('#bFit').onclick=()=>fit(S.solo>=0?unitBox(S.solo):S.sel>=0&&S.iso?unitBox(S.sel):null);
+const ART=location.origin+location.pathname;
+const modLink=u=>`${ART}#m-${u}`;
+function setSolo(u,fromHash){
+  if(u>=0&&(!units[u]||units[u].empty))u=-1;
+  S.solo=u;S.iso=false;
+  if(!fromHash){try{location.hash=u>=0?'m-'+u:''}catch{}}
+  $('#solo').hidden=u<0;if(u>=0)$('#soloN').textContent=uTitle(u);
+  select(u,-1,null,false);
+  const ub=u>=0?unitBox(u):null;fit(ub);
+  floor.position.y=(ub?ub.min.y:baseY)-0.002;shadowsDirty();draw();
+}
+$('#bAll').onclick=()=>setSolo(-1);
+const readHash=()=>{const m=/^#m-(\d+)$/.exec(location.hash||'');if(m)setSolo(+m[1],true);else if(S.solo>=0)setSolo(-1,true)};
+addEventListener('hashchange',()=>{if(meshes.length)readHash()});
+$('#bIso').onclick=()=>{S.iso=!S.iso;applySel();if(S.iso&&S.sel>=0)fit(unitBox(S.sel))};
+$('#bClr').onclick=()=>{if(S.solo>=0)setSolo(-1);else select(-1,-1)};
+function showNcr(){
+  selData.fill(0);
+  for(const r of S.ncr){const U=units[r.unit];if(!U)continue;
+    const hit=r.part?U.parts.filter(p=>parts[p].n===r.part):[];
+    if(hit.length)hit.forEach(p=>selData[p]=255);else U.parts.forEach(p=>{if(!selData[p])selData[p]=100})}
+  selTex.needsUpdate=true;draw();
+}
+$('#bNcr').onclick=e=>{S.ncrOn=!S.ncrOn;e.currentTarget.classList.toggle('on',S.ncrOn);if(S.ncrOn){S.sel=-1;S.part=-1;S.partIds=null;S.iso=false;applySel();renderTree();renderPane();showNcr()}else applySel()};
+
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();
+function pick(ev){
+  const r=cv.getBoundingClientRect();ptr.set((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(ptr,cam);ray.firstHitOnly=false;
+  const targets=meshes.filter(m=>m&&m.visible&&m.material===mat);
+  const hits=ray.intersectObjects(targets,false);let first=null;
+  for(const h of hits){const pid=Math.round(h.object.geometry.attributes._partid.getX(h.face.a));if(hidData[pid])continue;
+    const r={u:h.object.userData.unit,p:pid};if(!S.xray||selData[pid]/255>=UNI.uThr.value)return r;if(!first)first=r}
+  return first;
+}
+let down=null;
+cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+cv.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const h=pick(e);if(h)select(h.u,h.p);});
+const tip=$('#tip');let mv=null;
+cv.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType!=='mouse'){tip.style.display='none';return}mv=e;requestAnimationFrame(()=>{if(!mv)return;const ev=mv;mv=null;const h=pick(ev);
+  if(!h){tip.style.display='none';return}const r=stage.getBoundingClientRect();
+  tip.textContent=`${dn(parts[h.p]?.n||'')} · ${uTitle(h.u)}`;tip.style.display='block';
+  tip.style.left=Math.min(ev.clientX-r.left+14,r.width-tip.offsetWidth-6)+'px';tip.style.top=(ev.clientY-r.top+14)+'px'})});
+cv.addEventListener('pointerleave',()=>{tip.style.display='none'});
+
+/* ---------- selection & panel ---------- */
+function select(u,p,ids,zoom){
+  if(S.ncrOn){S.ncrOn=false;$('#bNcr').classList.remove('on')}
+  S.sel=u;S.part=p;S.partIds=ids||null;
+  if(u<0){S.iso=false}
+  setLabel();
+  applySel();renderTree();renderPane();
+  if(zoom&&u>=0){const b=unitBox(u);if(b)fit(b)}
+}
+const TABS=[['func','기능'],['ncr','고객사 부적합'],['notes','심화 기록'],['ops','팀 의견']];
+function renderPane(){
+  const u=S.sel;
+  if(u<0){renderOverview();return}
+  if(isE(u)){const E=ELEC[u],P=E.parent?ELEC[E.parent]:null;
+    $('#head').innerHTML=`<div class="path">${esc(E.side)} › 전장${P?' › '+esc(uTitle(P.id)):''}</div><h2>${esc(uTitle(u))}</h2><div class="code">${esc(E.code)} · 전장 BOM ${esc(E.ver)}</div>`;
+  }else{
+  const U=units[u];
+  const pn=S.part>=0?parts[S.part]:null;
+  $('#head').innerHTML=`<div class="path">${esc(U.path.slice(1).join(' › '))}</div><h2>${esc(uTitle(u))}</h2>
+   ${uTitle(u)!==U.code?`<div class="code">${esc(U.code)}</div>`:''}
+   <div class="hbtn">${S.solo===u?'<button class="tb" data-solo="-1">전체 장비로 돌아가기</button>':`<button class="tb" data-solo="${u}">이 모듈만 열기</button>`}<button class="tb" data-copy="${u}">모듈 링크 복사</button></div>
+   <div class="lnk" id="lnk"></div>
+   ${pn?`<div class="hbtn">${selIds().some(p=>hidData[p])?`<button class="tb" data-unhide="1">도면에 다시 표시</button>`:`<button class="tb" data-hide="1">선택 부품 도면에서 숨기기</button>`}<button class="tb" data-focus="1">이 부품 확대</button></div>`:''}
+   ${pn?`<div class="hit"><b>선택한 부품</b> ${esc(dn(pn.n))}${bomLine(pn.n)?`<br><span>${esc(bomLine(pn.n))}</span>`:''}${pn.path.length>3?`<br><span style="color:var(--mute)">${esc(pn.path.slice(3).join(' › '))}</span>`:''}</div>`:''}`;
+  }
+  const cnt={func:'',ncr:S.ncr.filter(r=>r.unit===u).length,notes:S.notes.filter(r=>r.unit===u).length,ops:S.ops.filter(r=>r.unit===u).length};
+  const oc=openCount(u);
+  $('#tabs').innerHTML=TABS.map(([k,l])=>`<button data-t="${k}" class="${S.tab===k?'on':''}">${l}${cnt[k]!==''?`<span class="n ${k==='ncr'&&oc?'r':''}">${cnt[k]}</span>`:''}</button>`).join('');
+  ({func:tabFunc,ncr:tabNcr,notes:tabNotes,ops:tabOps})[S.tab](u);
+}
+$('#head').addEventListener('click',async e=>{
+  const a=e.target.closest('[data-solo]');if(a){setSolo(+a.dataset.solo);return}
+  if(e.target.closest('[data-hide]')){setHidden(selIds(),true);return}
+  if(e.target.closest('[data-unhide]')){setHidden(selIds(),false);return}
+  if(e.target.closest('[data-focus]')){focusPart(selIds());return}
+  const c=e.target.closest('[data-copy]');if(!c)return;const url=modLink(+c.dataset.copy);
+  try{await navigator.clipboard.writeText(url);$('#lnk').textContent='복사했습니다: '+url}catch{$('#lnk').textContent='아래 주소를 복사해 공유하세요: '+url}});
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){S.tab=b.dataset.t;renderPane()}});
+const ro_=()=>!S.db||!S.canWrite;
+const roNote=()=>ro_()?`<p class="note">${S.db?'열람자 권한입니다. 작성은 편집자만 할 수 있습니다.':'기록 저장소에 연결하지 못했습니다.'}</p>`:'';
+
+function tabFunc(u){
+  const d=S.units['u'+u]||{};
+  if(isE(u))return tabFuncE(u,d);
+  const counts=new Map();units[u].key.forEach(p=>{const n=parts[p].n;counts.set(n,(counts.get(n)||0)+1)});
+  const list=[...counts].sort((a,b)=>b[1]-a[1]);
+  $('#body').innerHTML=`
+   <h3>기능 설명</h3>
+   ${d.func?`<div class="card"><p>${esc(d.func)}</p>${d.check?`<h3 style="margin-top:12px">점검 포인트</h3><p>${esc(d.check)}</p>`:''}<div class="m" style="margin-top:8px">최종 수정 ${esc(who(d.by))} · ${fmt(d.at)}</div></div>`:'<div class="empty">아직 기능 설명이 없습니다. 아래에서 처음으로 작성해 주세요.</div>'}
+   <details ${d.func?'':'open'} style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">${d.func?'설명 수정':'설명 작성'}</summary>
+   <form id="fF">
+    <label for="fa">모듈 이름 (현장 호칭)</label><input class="f" id="fa" maxlength="60" value="${esc(d.alias||'')}" placeholder="예: 메인 이송 로봇">
+    <label for="ff">기능 · 동작 원리</label><textarea id="ff" maxlength="4000" placeholder="이 모듈이 하는 일, 동작 순서">${esc(d.func||'')}</textarea>
+    <label for="fc">점검 포인트</label><textarea id="fc" maxlength="2000" placeholder="일상 점검 항목, 주의 사항">${esc(d.check||'')}</textarea>
+    <button class="btn" ${ro_()?'disabled':''}>저장</button>${roNote()}
+   </form></details>
+   <h3>주요 구성 부품 <span style="color:var(--mute);font-weight:400">${units[u].key.length}개 · ${list.length}종</span></h3>
+   <p class="note" style="margin-top:0">볼트·와셔·핀·육각너트·육각 서포트·300 WAFER·골재(JIS G)·도면번호나 숫자만 있는 부품은 목록과 검색에서 제외했습니다. 3D 화면에는 모두 표시됩니다.</p>
+   <div class="plist">${list.map(([n,c])=>`<button data-n="${esc(n)}" class="${S.part>=0&&parts[S.part].n===n?'on':''}"><span>${BI(n)?.nm?`${esc(BI(n).nm)} <small>${esc(n)}</small>`:esc(n)}${units[u].key.some(p=>parts[p].n===n&&hidData[p])?'<span class="tag">숨김</span>':''}</span><small>×${c}</small></button>`).join('')}</div>`;
+  $('#fF').onsubmit=async e=>{e.preventDefault();if(ro_())return;
+    const body={alias:$('#fa').value.trim(),func:$('#ff').value.trim(),check:$('#fc').value.trim(),unit:u,code:codeOf(u),by:S.me,at:Date.now()};
+    try{await S.db.doc('units/u'+u).set(await encRec(body));document.activeElement?.blur();requestAnimationFrame(renderPane)}catch(er){fail(er)}};
+  $('#body .plist').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;focusPart(units[u].key.filter(p=>parts[p].n===b.dataset.n))};
+}
+function partOptions(u){if(isE(u))return [...new Set(ELEC[u].parts.map(x=>[x.nm,x.sp].filter(Boolean).join(' ')))].sort();const s=[...new Set(units[u].key.map(p=>parts[p].n))].sort();return s}
+function tabFuncE(u,d){
+  const E=ELEC[u];
+  const rows=E.groups.map(g=>(E.groups.length>1||g.n!=='(공통)'?`<tr class="gh"><td colspan="3">${esc(g.n)} <span class="ek">${g.p.length}</span></td></tr>`:'')+
+    g.p.map(x=>`<tr><td>${esc(x.nm||'')}<div class="ek">${esc(x.pn||'')}${x.k?' · '+esc(x.k):''}</div></td><td>${esc(x.sp||'')}</td><td class="q">${esc(x.q||'')}</td></tr>`).join('')).join('');
+  const kinds={};E.parts.forEach(x=>{const k=x.k||'기타';kinds[k]=(kinds[k]||0)+1});
+  $('#body').innerHTML=`
+   <h3>기능 설명</h3>
+   ${d.func?`<div class="card"><p>${esc(d.func)}</p>${d.check?`<h3 style="margin-top:12px">점검 포인트</h3><p>${esc(d.check)}</p>`:''}<div class="m" style="margin-top:8px">최종 수정 ${esc(who(d.by))} · ${fmt(d.at)}</div></div>`:'<div class="empty">아직 기능 설명이 없습니다. 아래에서 처음으로 작성해 주세요.</div>'}
+   <details ${d.func?'':'open'} style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">${d.func?'설명 수정':'설명 작성'}</summary>
+   <form id="fF">
+    <label for="fa">모듈 이름 (현장 호칭)</label><input class="f" id="fa" maxlength="60" value="${esc(d.alias||'')}" placeholder="예: 좌측 상부 전장 패널">
+    <label for="ff">기능 · 구성</label><textarea id="ff" maxlength="4000" placeholder="이 패널·케이블 묶음의 역할, 전원·신호 흐름">${esc(d.func||'')}</textarea>
+    <label for="fc">점검 포인트</label><textarea id="fc" maxlength="2000" placeholder="일상 점검 항목, 주의 사항">${esc(d.check||'')}</textarea>
+    <button class="btn" ${ro_()?'disabled':''}>저장</button>${roNote()}
+   </form></details>
+   <h3>전장 구성품 <span style="color:var(--mute);font-weight:400">${E.parts.length}행 · ${Object.entries(kinds).map(([k,v])=>esc(k)+' '+v).join(' · ')}</span></h3>
+   <p class="note" style="margin-top:0">전장 BOM ${esc(E.ver)} 기준입니다. 전장품·케이블은 3D 도면에 포함되어 있지 않습니다.</p>
+   <div class="scroll"><table class="etab"><thead><tr><th>품목명 / Part No.</th><th>규격</th><th class="q">수량</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  $('#fF').onsubmit=async e=>{e.preventDefault();if(ro_())return;
+    const body={alias:$('#fa').value.trim(),func:$('#ff').value.trim(),check:$('#fc').value.trim(),unit:u,code:codeOf(u),by:S.me,at:Date.now()};
+    try{await S.db.doc('units/u'+u).set(await encRec(body));document.activeElement?.blur();requestAnimationFrame(renderPane)}catch(er){fail(er)}};
+}
+function caseCard(r,showUnit){
+  return `<div class="card"><div class="m">${r.grade?`<span class="st ${r.grade==='하'?'done':''}">중요도 ${esc(r.grade)}</span>`:''}<b>${esc(r.date)}</b>${r.customer?`<span>${esc(r.customer)}</span>`:''}${showUnit?`<span>${esc(uTitle(r.unit))}</span>`:''}${!showUnit&&canDel(r)?`<button class="x" data-del="ncr/${esc(r.id)}">삭제</button>`:''}</div>
+   ${r.part?`<div class="m" style="margin-top:4px">대상 부품 · ${esc(r.part)}</div>`:''}
+   <dl><dt>현상</dt><dd>${esc(r.symptom)}</dd>${r.cause?`<dt>원인</dt><dd>${esc(r.cause)}</dd>`:''}${r.action?`<dt>대책</dt><dd>${esc(r.action)}</dd>`:''}</dl>
+   ${showUnit?'':`<div class="m" style="margin-top:6px">${esc(who(r.by))} 공유 · ${fmt(r.at)}</div>`}</div>`}
+function tabNcr(u){
+  const rows=S.ncr.filter(r=>r.unit===u).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const pn=S.part>=0?parts[S.part].n:'';
+  const custs=[...new Set(S.ncr.map(r=>r.customer).filter(Boolean))].sort();
+  $('#body').innerHTML=`
+   <p class="note" style="margin-top:0">고객사에서 실제로 발생한 부적합 사례입니다. 이 모듈을 다룰 때 같은 문제가 반복되지 않도록 확인하세요.</p>
+   ${rows.length?rows.map(r=>caseCard(r,false)).join(''):'<div class="empty">공유된 고객사 부적합 사례가 없습니다.</div>'}
+   <h3>고객사 부적합 사례 공유</h3>
+   <form id="fN">
+    <div class="row2"><div><label for="nk">고객사</label><input class="f" id="nk" list="clst" maxlength="40" required placeholder="고객사명"><datalist id="clst">${custs.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div>
+    <div><label for="nd">발생일</label><input class="f" type="date" id="nd" required value="${new Date().toISOString().slice(0,10)}"></div></div>
+    <div class="row2"><div><label for="np">대상 부품</label><input class="f" id="np" list="plst" value="${esc(pn)}" placeholder="모듈 전체면 비워 두세요"><datalist id="plst">${partOptions(u).map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
+    <div><label for="ng">중요도</label><select id="ng"><option>상</option><option selected>중</option><option>하</option></select></div></div>
+    <label for="nx">현상 (고객사에서 무엇이 발생했나)</label><textarea id="nx" required maxlength="2000"></textarea>
+    <label for="nc">원인</label><textarea id="nc" maxlength="2000" style="min-height:60px"></textarea>
+    <label for="na">대책 (조치 및 재발 방지)</label><textarea id="na" maxlength="2000" style="min-height:60px"></textarea>
+    <button class="btn red" ${ro_()?'disabled':''}>사례 공유</button>${roNote()}
+   </form>`;
+  $('#fN').onsubmit=async e=>{e.preventDefault();if(ro_())return;
+    const b={unit:u,code:codeOf(u),customer:$('#nk').value.trim(),date:$('#nd').value,grade:$('#ng').value,part:$('#np').value.trim(),symptom:$('#nx').value.trim(),cause:$('#nc').value.trim(),action:$('#na').value.trim(),by:S.me,at:Date.now()};
+    if(!b.symptom)return;try{await S.db.collection('ncr').add(await encRec(b));document.activeElement?.blur();requestAnimationFrame(renderPane)}catch(er){fail(er)}};
+}
+function tabNotes(u){
+  const rows=S.notes.filter(r=>r.unit===u).sort((a,b)=>b.at-a.at);
+  $('#body').innerHTML=`
+   ${rows.length?rows.map(r=>`<div class="card"><div class="m"><b style="color:var(--ink);font-size:14px">${esc(r.title)}</b>${r.tag?`<span class="ppl"><span>${esc(r.tag)}</span></span>`:''}${canDel(r)?`<button class="x" data-del="notes/${esc(r.id)}">삭제</button>`:''}</div><p>${esc(r.body)}</p><div class="m" style="margin-top:6px">${esc(who(r.by))} · ${fmt(r.at)}</div></div>`).join(''):'<div class="empty">아직 심화 기록이 없습니다. 조정 방법, 교체 절차, 노하우를 남겨 주세요.</div>'}
+   <h3>심화 기록 추가</h3>
+   <form id="fT">
+    <div class="row2"><div><label for="tt">제목</label><input class="f" id="tt" required maxlength="80"></div>
+    <div><label for="tg">구분</label><select id="tg"><option>정비·교체</option><option>조정·티칭</option><option>점검</option><option>트러블슈팅</option><option>기타</option></select></div></div>
+    <label for="tb">내용</label><textarea id="tb" required maxlength="6000" style="min-height:140px"></textarea>
+    <button class="btn" ${ro_()?'disabled':''}>기록 추가</button>${roNote()}
+   </form>`;
+  $('#fT').onsubmit=async e=>{e.preventDefault();if(ro_())return;
+    const b={unit:u,code:codeOf(u),title:$('#tt').value.trim(),tag:$('#tg').value,body:$('#tb').value.trim(),by:S.me,at:Date.now()};
+    if(!b.title||!b.body)return;try{await S.db.collection('notes').add(await encRec(b));document.activeElement?.blur();requestAnimationFrame(renderPane)}catch(er){fail(er)}};
+}
+function tabOps(u){
+  const rows=S.ops.filter(r=>r.unit===u).sort((a,b)=>b.at-a.at);
+  $('#body').innerHTML=`
+   <form id="fO"><label for="ot">이 모듈에 대한 의견 · 교육 시 강조할 점</label><textarea id="ot" required maxlength="2000"></textarea>
+   <button class="btn" ${ro_()?'disabled':''}>의견 남기기</button>${roNote()}</form>
+   <h3>팀 의견 ${rows.length}건</h3>
+   ${rows.length?rows.map(r=>`<div class="card"><div class="m"><b style="color:var(--ink)">${esc(who(r.by))}</b><span>${fmt(r.at)}</span>${canDel(r)?`<button class="x" data-del="opinions/${esc(r.id)}">삭제</button>`:''}</div><p>${esc(r.text)}</p></div>`).join(''):'<div class="empty">첫 의견을 남겨 주세요.</div>'}`;
+  $('#fO').onsubmit=async e=>{e.preventDefault();if(ro_())return;
+    const b={unit:u,code:codeOf(u),text:$('#ot').value.trim(),by:S.me,at:Date.now()};
+    if(!b.text)return;try{await S.db.collection('opinions').add(await encRec(b));document.activeElement?.blur();requestAnimationFrame(renderPane)}catch(er){fail(er)}};
+}
+function canDel(r){return !ro_()&&(r.by===S.me||S.admin)}
+$('#body').addEventListener('click',async e=>{
+  const d=e.target.closest('[data-del]');
+  if(d){if(d.dataset.sure){try{await S.db.doc(d.dataset.del).delete()}catch(er){fail(er)}}else{d.dataset.sure=1;d.textContent='정말 삭제?';setTimeout(()=>{if(d.isConnected){delete d.dataset.sure;d.textContent='삭제'}},3000)}return}
+  const c=e.target.closest('[data-done]');
+  if(c){try{await S.db.doc('ncr/'+c.dataset.done).update({status:'완료',doneAt:Date.now()})}catch(er){fail(er)}return}
+  const f=e.target.closest('[data-go]');
+  if(f){const [u,t]=f.dataset.go.split('|');S.tab=t;const k=isE(u)?u:+u;select(k,-1,null,!isE(k))}
+});
+function fail(er){alertBox((er&&er.code==='quota_exceeded')?'저장 공간이 가득 찼습니다. 오래된 기록을 정리해 주세요.':(er&&er.code==='invalid_argument')?'저장 권한이 없습니다.':'저장하지 못했습니다. 잠시 후 다시 시도해 주세요.');if(er&&er.code==='invalid_argument'){S.canWrite=false;renderPane()}}
+function alertBox(m){const n=document.createElement('p');n.className='note';n.style.color='var(--red)';n.textContent=m;$('#body').prepend(n);setTimeout(()=>n.remove(),5000)}
+
+function renderOverview(){
+  const by=new Set([...S.ops,...S.ncr,...S.notes].map(r=>r.by).filter(Boolean));
+  const feed=[...S.ncr.map(r=>({...r,k:'ncr',l:'부적합',t:r.symptom})),...S.notes.map(r=>({...r,k:'notes',l:'심화',t:r.title})),...S.ops.map(r=>({...r,k:'ops',l:'의견',t:r.text}))].sort((a,b)=>b.at-a.at).slice(0,12);
+  const open=[...S.ncr].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  $('#head').innerHTML=`<div class="path">${esc(meta.root)}</div><h2>장비 둘러보기</h2><div class="code">3D에서 부품을 클릭하거나 왼쪽 목록에서 모듈을 고르세요</div>`;
+  $('#tabs').innerHTML='';
+  $('#body').innerHTML=`
+   <h3>팀 의견 참여 <span style="color:var(--mute);font-weight:400">${by.size} / ${TEAM}명</span></h3>
+   <div class="meter"><i style="width:${Math.min(100,by.size/TEAM*100)}%"></i></div>
+   <div class="ppl">${[...by].map(id=>`<span>${esc(who(id))}</span>`).join('')||'<span>아직 참여자가 없습니다</span>'}</div>
+   <h3>고객사 부적합 사례 <span style="color:var(--red)">${open.length}</span></h3>
+   <p class="note" style="margin-top:0">신규 인원은 아래 사례부터 확인하세요. 클릭하면 해당 부위로 이동합니다. 상단의 "부적합 부위" 버튼을 누르면 발생 위치가 3D에 빨갛게 표시됩니다.</p>
+   ${open.length?open.slice(0,10).map(r=>`<div data-go="${r.unit}|ncr" style="cursor:pointer">${caseCard(r,true)}</div>`).join(''):'<div class="empty">아직 공유된 고객사 부적합 사례가 없습니다.</div>'}
+   <h3>최근 활동</h3>
+   <div class="feed">${feed.length?feed.map(r=>`<div class="card" data-go="${r.unit}|${r.k}"><div class="m"><b>${r.l}</b><span>${esc(uTitle(r.unit))}</span><span>${esc(who(r.by))} · ${fmt(r.at)}</span></div><p>${esc(String(r.t||'').slice(0,140))}</p></div>`).join(''):'<div class="empty">아직 기록이 없습니다. 모듈을 선택해 기능 설명부터 채워 보세요.</div>'}</div>
+   ${roNote()}`;
+}
+function kpis(){
+  $('#kN').textContent=S.ncr.length;
+  const by=new Set([...S.ops,...S.ncr,...S.notes].map(r=>r.by).filter(Boolean));
+  $('#kO').textContent=`${by.size}/${TEAM}`;
+}
+renderTree();renderPane();
+
+/* ---------- shared data ---------- */
+let rq=0;function refresh(){cancelAnimationFrame(rq);rq=requestAnimationFrame(async()=>{kpis();if(S.ncrOn)showNcr();
+  const ids=[...new Set([...S.ops,...S.ncr,...S.notes,...Object.values(S.units)].map(r=>r.by).filter(id=>id&&!(id in S.names)))];
+  if(ids.length&&S.user){try{const ps=await S.user.profiles(ids);for(const id of ids)S.names[id]=ps?.[id]?.name||'팀원'}catch{}}
+  const ae=document.activeElement;const typing=ae&&$('#body').contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName);
+  if(S.solo>=0)$('#soloN').textContent=uTitle(S.solo);renderTree();if(!typing)renderPane();else{const t=$('#tabs');if(S.sel>=0){const keep=S.tab;renderTabsOnly()}}
+})}
+function renderTabsOnly(){const u=S.sel;const oc=openCount(u);const cnt={func:'',ncr:S.ncr.filter(r=>r.unit===u).length,notes:S.notes.filter(r=>r.unit===u).length,ops:S.ops.filter(r=>r.unit===u).length};
+  $('#tabs').innerHTML=TABS.map(([k,l])=>`<button data-t="${k}" class="${S.tab===k?'on':''}">${l}${cnt[k]!==''?`<span class="n ${k==='ncr'&&oc?'r':''}">${cnt[k]}</span>`:''}</button>`).join('')}
+/* ---------- Firebase 기록 저장소 · 운영자 승인 화면 ---------- */
+{
+  S.db=fdb;S.me=SEC.uid;S.admin=SEC.admin;S.role=SEC.role;S.canWrite=SEC.role==='E';S.names[SEC.uid]=SEC.name;
+  document.body.classList.toggle('viewer',SEC.role!=='E');
+  let warned=false;
+  const sub=(path,cb)=>{let seq=0;return fdb.collection(path).onSnapshot(async s=>{const my=++seq;const rows=await Promise.all(s.docs.map(d=>decRec({id:d.id,...d.data()})));if(my!==seq)return;
+    rows.forEach(r=>{if(r.by&&r.nm)S.names[r.by]=r.nm});cb(rows);refresh()},e=>{console.warn(path,e);if(!warned){warned=true;alertBox('기록을 불러오지 못했습니다. 접근 권한이 변경되었을 수 있습니다.')}})};
+  sub('units',rows=>{S.units={};rows.forEach(r=>S.units[r.id]=r)});sub('ncr',rows=>{S.ncr=rows});sub('notes',rows=>{S.notes=rows});sub('opinions',rows=>{S.ops=rows});
+  renderPane();
+  if(SEC.admin){
+    let users=[];
+    const fmtT=t=>t?new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+    const RL={E:'편집자',V:'열람자'},ST={pending:'승인 대기',approved:'승인됨',rejected:'거절',revoked:'해제'};
+    function panel(){
+      const box=$('#gbox');const g=s=>users.filter(u=>u.status===s);
+      const row=(u,btns)=>`<div class="urow"><div><b>${esc(u.name||'')}</b> <span>${esc(u.email||'')}</span><br><small>${ST[u.status]||u.status}${u.status==='approved'?' · '+RL[u.role||'V']:''} · ${fmtT(u.decidedAt||u.reqAt)}</small></div><div class="ubtn">${btns}</div></div>`;
+      const b=(a,id,l,cls)=>`<button type="button" data-a="${a}" data-id="${esc(id)}" class="${cls||''}">${l}</button>`;
+      box.innerHTML=`<h2>가입 승인 · 사용자 관리</h2><p class="sub">승인하면 그 사람 화면이 바로 열립니다. 권한은 언제든 바꾸거나 해제할 수 있습니다.</p>
+       <h3 class="uh">승인 대기 ${g('pending').length}</h3>${g('pending').map(u=>row(u,b('E',u.id,'편집자로 승인')+b('V',u.id,'열람자로 승인')+b('rej',u.id,'거절','dim'))).join('')||'<p class="sub">대기 중인 요청이 없습니다.</p>'}
+       <h3 class="uh">승인된 사용자 ${g('approved').length}</h3>${g('approved').map(u=>row(u,(u.role==='E'?b('V',u.id,'열람자로 변경'):b('E',u.id,'편집자로 변경'))+b('rev',u.id,'접근 해제','dim'))).join('')||'<p class="sub">없습니다.</p>'}
+       ${users.some(u=>u.status==='rejected'||u.status==='revoked')?`<h3 class="uh">거절·해제</h3>${users.filter(u=>u.status==='rejected'||u.status==='revoked').map(u=>row(u,b('V',u.id,'다시 승인'))).join('')}`:''}
+       <button class="btn sec" type="button" data-a="close">닫기</button>`;
+    }
+    $('#gbox').addEventListener('click',async e=>{const x=e.target.closest('[data-a]');if(!x||$('#gate').hidden)return;const a=x.dataset.a,id=x.dataset.id;
+      if(a==='close'){$('#gate').hidden=true;return}
+      const upd=a==='E'||a==='V'?{status:'approved',role:a}:a==='rej'?{status:'rejected'}:{status:'revoked'};
+      x.disabled=true;try{await fdb.collection('users').doc(id).update({...upd,decidedAt:Date.now(),decidedBy:SEC.email})}catch{x.disabled=false}});
+    fdb.collection('users').onSnapshot(s=>{users=s.docs.map(d=>({id:d.id,...d.data()})).filter(u=>!isAdminEmail(u.email)).sort((a,b)=>(b.reqAt||0)-(a.reqAt||0));
+      const n=users.filter(u=>u.status==='pending').length;$('#pendN').textContent=n?n:'';if(!$('#gate').hidden&&$('#gbox h2')?.textContent.startsWith('가입 승인'))panel()},e=>console.warn('users',e));
+    $('#bUsers').onclick=()=>{$('#gate').hidden=false;panel()};
+  }
+}
+}
+</script>
+</body>
+</html>
